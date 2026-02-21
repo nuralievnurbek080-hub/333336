@@ -1,0 +1,35 @@
+from tradingview_ta import TA_Handler, Interval
+import time
+import telebot
+
+# Настройки
+TOKEN = 'ВАШ_ТЕЛЕГРАМ_ТОКЕН'
+bot = telebot.TeleBot(TOKEN)
+SYMBOL = "EURUSD"
+SCREENER = "forex"
+EXCHANGE = "FX_IDC"
+INTERVAL = Interval.INTERVAL_5_MINUTES
+
+def get_signal():
+    handler = TA_Handler(
+        symbol=SYMBOL,
+        screener=SCREENER,
+        exchange=EXCHANGE,
+        interval=INTERVAL
+    )
+    analysis = handler.get_analysis().summary
+    # Логика: если большинство индикаторов за покупку - даем сигнал
+    if analysis['RECOMMENDATION'] == 'STRONG_BUY':
+        return f"🚀 СИГНАЛ: {SYMBOL} \nНаправление: ВВЕРХ ⬆️\nВремя: 5 мин"
+    elif analysis['RECOMMENDATION'] == 'STRONG_SELL':
+        return f"🚀 СИГНАЛ: {SYMBOL} \nНаправление: ВНИЗ ⬇️\nВремя: 5 мин"
+    return None
+
+# Пример рассылки по команде
+@bot.message_id(['start', 'signal'])
+def send_signal(message):
+    signal = get_signal()
+    if signal:
+        bot.reply_to(message, signal)
+    else:
+        bot.send_message(message.chat.id, "⌛ Рынок стабилен, ждем условий...")
